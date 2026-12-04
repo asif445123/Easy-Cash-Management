@@ -5,6 +5,7 @@ import Swal from "sweetalert2";
 import { FaPen, FaTrash, FaPlus } from "react-icons/fa";
 import { safeJson } from "@/lib/api-client";
 import AdminHeader from "@/components/AdminHeader";
+import ReadingSearch, { emptyReadingFilters, matchesReadingFilters } from "@/components/ReadingSearch";
 
 type Tab = "reading" | "bill";
 
@@ -103,6 +104,7 @@ function MeterReadingSection() {
   const [date, setDate] = useState(() => new Date().toISOString().slice(0, 10));
   const [reading, setReading] = useState("");
   const [withMotor, setWithMotor] = useState(false);
+  const [filters, setFilters] = useState(emptyReadingFilters);
   const [saving, setSaving] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
 
@@ -189,7 +191,7 @@ function MeterReadingSection() {
     ...r,
     unitSpend: i === 0 ? null : r.reading - itemsAscending[i - 1].reading,
   }));
-  const itemsNewestFirst = [...withUnitSpend].reverse();
+  const itemsNewestFirst = [...withUnitSpend].reverse().filter((r) => matchesReadingFilters(r, filters));
 
   return (
     <div>
@@ -247,6 +249,8 @@ function MeterReadingSection() {
         </div>
       </form>
 
+      <ReadingSearch filters={filters} onChange={setFilters} />
+
       {loading ? (
         <p className="text-ink/50 text-sm">Loading…</p>
       ) : (
@@ -290,10 +294,10 @@ function MeterReadingSection() {
                   </td>
                 </tr>
               ))}
-              {items.length === 0 && (
+              {itemsNewestFirst.length === 0 && (
                 <tr>
                   <td colSpan={5} className="px-5 py-8 text-center text-ink/40">
-                    No readings yet.
+                    {items.length ? "No readings match your search." : "No readings yet."}
                   </td>
                 </tr>
               )}
