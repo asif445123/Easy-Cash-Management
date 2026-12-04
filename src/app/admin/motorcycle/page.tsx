@@ -6,6 +6,7 @@ import { FaPen, FaTrash } from "react-icons/fa";
 import { safeJson } from "@/lib/api-client";
 import AdminHeader from "@/components/AdminHeader";
 import NarrationInput from "@/components/NarrationInput";
+import ReadingSearch, { emptyReadingFilters, matchesReadingFilters } from "@/components/ReadingSearch";
 
 type Tab = "odometer" | "fuel" | "mobile" | "tuning" | "limits";
 
@@ -90,6 +91,7 @@ function OdometerSection() {
   const [saving, setSaving] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [noteSuggestions, setNoteSuggestions] = useState<string[]>([]);
+  const [filters, setFilters] = useState(emptyReadingFilters);
 
   async function load() {
     setLoading(true);
@@ -178,7 +180,7 @@ function OdometerSection() {
     ...r,
     km: i === 0 ? null : r.reading - readingsAscending[i - 1].reading,
   }));
-  const withKmNewestFirst = [...withKm].reverse();
+  const withKmNewestFirst = [...withKm].reverse().filter((r) => matchesReadingFilters(r, filters));
 
   return (
     <div>
@@ -202,12 +204,15 @@ function OdometerSection() {
         </div>
       </form>
 
+      <ReadingSearch filters={filters} onChange={setFilters} showNote />
+
       {loading ? (
         <p className="text-ink/50 text-sm">Loading…</p>
       ) : (
         <Table
           headers={["Date", "Reading", "KM since last", "Note", "Actions"]}
           rows={withKmNewestFirst}
+          emptyMessage={readings.length ? "No readings match your search." : "No entries yet."}
           renderRow={(r) => (
             <tr key={r._id} className={editingId === r._id ? "bg-primary/5" : undefined}>
               <td className="px-5 py-3 text-ink/70">{new Date(r.date).toLocaleDateString()}</td>
@@ -635,10 +640,12 @@ function Table<T>({
   headers,
   rows,
   renderRow,
+  emptyMessage = "No entries yet.",
 }: {
   headers: string[];
   rows: T[];
   renderRow: (row: T) => React.ReactNode;
+  emptyMessage?: string;
 }) {
   const rightAlignHeaders = new Set([
     "Reading",
@@ -665,7 +672,7 @@ function Table<T>({
           {rows.length === 0 ? (
             <tr>
               <td colSpan={headers.length} className="px-5 py-8 text-center text-ink/40">
-                No entries yet.
+                {emptyMessage}
               </td>
             </tr>
           ) : (
