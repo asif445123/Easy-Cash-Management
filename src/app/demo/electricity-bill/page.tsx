@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import DemoPageShell from "@/components/demo/DemoPageShell";
 import DemoTabs from "@/components/demo/DemoTabs";
 import DemoTable from "@/components/demo/DemoTable";
+import ReadingSearch, { emptyReadingFilters, matchesReadingFilters } from "@/components/ReadingSearch";
 import { promptCreateAccount } from "@/components/demo/promptCreateAccount";
 import { demoElectricityBill } from "@/lib/demoData";
 import { fmtRs, fmtNum } from "@/lib/demoFormat";
@@ -13,6 +14,11 @@ const TABS = ["Meter Reading", "Bill"];
 
 export default function DemoElectricityBillPage() {
   const [tab, setTab] = useState("Meter Reading");
+  const [filters, setFilters] = useState(emptyReadingFilters);
+  const filteredReadings = demoElectricityBill.meterReadings.filter((item) => {
+    const [day, month, year] = item.date.split("/");
+    return matchesReadingFilters({ ...item, date: `${year}-${month}-${day}` }, filters);
+  });
   const router = useRouter();
 
   return (
@@ -24,6 +30,7 @@ export default function DemoElectricityBillPage() {
 
       {tab === "Meter Reading" && (
         <>
+          <ReadingSearch filters={filters} onChange={setFilters} />
           <div className="bg-white rounded-2xl border border-ink/10 shadow-sm p-5 mb-5">
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-4">
               <div>
@@ -72,8 +79,11 @@ export default function DemoElectricityBillPage() {
                 render: (r) => (r.withMotor ? <span className="text-primary">✓</span> : <span className="text-ink/30">—</span>),
               },
             ]}
-            rows={demoElectricityBill.meterReadings}
+            rows={filteredReadings}
           />
+          {filteredReadings.length === 0 && (
+            <p className="text-ink/40 text-sm text-center py-6">No readings match your search.</p>
+          )}
         </>
       )}
 
