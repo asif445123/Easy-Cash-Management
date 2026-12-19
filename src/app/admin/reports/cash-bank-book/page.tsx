@@ -2,6 +2,8 @@
 
 import { useEffect, useState } from "react";
 import AdminHeader from "@/components/AdminHeader";
+import ReportActions from "@/components/ReportActions";
+import type { ReportTable } from "@/lib/reportExport";
 
 interface Account {
   _id: string;
@@ -86,6 +88,38 @@ export default function CashBankBookReportPage() {
     }
   }
 
+  function periodToTable(period: Period, name: string): ReportTable {
+    const dateMode = groupBy === "date";
+    const columns = dateMode
+      ? ["Date", "Ref / Narration", "Debit", "Credit", "Balance"]
+      : ["Month", "Debit", "Credit", "Balance"];
+    const opening = dateMode
+      ? ["Opening balance", "", "", "", period.opening]
+      : ["Opening balance", "", "", period.opening];
+    const closing = dateMode
+      ? ["Closing balance", "", "", "", period.closing]
+      : ["Closing balance", "", "", period.closing];
+    const body: ReportTable["rows"] = period.rows.map((r) => {
+      const ref = [r.voucherRef, r.narration].filter(Boolean).join(" — ");
+      return dateMode
+        ? [r.label, ref, r.debit, r.credit, r.balance]
+        : [r.label, r.debit, r.credit, r.balance];
+    });
+    return { name, columns, rows: [opening, ...body, closing] };
+  }
+
+  const exportTables: ReportTable[] = [];
+  if (current) exportTables.push(periodToTable(current, `${from} to ${to}`));
+  if (comparison) exportTables.push(periodToTable(comparison, `${compareFrom} to ${compareTo}`));
+
+  const bookSubtitle = [
+    description || accountCode,
+    `${from} to ${to}`,
+    groupBy === "month" ? "Grouped by month" : "",
+  ]
+    .filter(Boolean)
+    .join(" · ");
+
   return (
     <main className="min-h-screen bg-paper">
       <AdminHeader />
@@ -136,13 +170,19 @@ export default function CashBankBookReportPage() {
             </div>
           )}
 
-          <div className="flex gap-3">
+          <div className="flex flex-wrap items-center gap-3">
             <button type="submit" className="px-5 py-2.5 rounded-lg bg-primary text-white font-semibold hover:bg-primary-dark transition-colors">
               Preview
             </button>
             <button type="button" onClick={() => window.print()} className="px-5 py-2.5 rounded-lg border border-ink/15 text-ink font-semibold hover:bg-ink/5 transition-colors">
               Print
             </button>
+            <ReportActions
+              title="Cash / Bank Book"
+              subtitle={bookSubtitle}
+              tables={exportTables}
+              disabled={!current || loading}
+            />
           </div>
         </form>
 

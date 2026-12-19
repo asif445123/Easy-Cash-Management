@@ -2,7 +2,9 @@
 
 import { useEffect, useState, Fragment } from "react";
 import AdminHeader from "@/components/AdminHeader";
+import ReportActions from "@/components/ReportActions";
 import { safeJson } from "@/lib/api-client";
+import type { ReportTable } from "@/lib/reportExport";
 
 interface CylinderPurchaseRow {
   id: string;
@@ -77,6 +79,54 @@ export default function CylinderReportPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [from, to]);
 
+  const exportTables: ReportTable[] = data
+    ? [
+        {
+          name: "Summary",
+          columns: ["Metric", "Value"],
+          rows: [
+            ["Total kg", data.totalKg],
+            ["Total spent (Rs)", data.totalAmount],
+            ["Total days", data.totalDays],
+            ["Per day cost (Rs)", data.overallPerDayCost],
+            ["Per kg cost (Rs)", data.overallPerKgCost],
+            ["Average kg / day", data.averageKgPerDay],
+          ],
+        },
+        {
+          name: "Purchases",
+          columns: [
+            "Sr",
+            "Date",
+            "Amount (Rs)",
+            "Quantity (kg)",
+            "Rate (Rs/kg)",
+            "Days since last fill-up",
+            "Period (days)",
+            "Per-day cost (Rs)",
+            "Kg per day",
+            "Next fill-up",
+          ],
+          rows: data.purchases.map((p) => [
+            p.sr,
+            new Date(p.date).toLocaleDateString(),
+            p.amount,
+            p.quantity,
+            p.rate,
+            p.daysSincePrevious ?? null,
+            p.detail.days,
+            p.detail.perDayCost,
+            p.detail.kgPerDay ?? null,
+            p.detail.nextDate ? new Date(p.detail.nextDate).toLocaleDateString() : null,
+          ]),
+        },
+      ]
+    : [];
+
+  const cylinderSummary = data
+    ? `Total kg ${data.totalKg.toFixed(2)} · Total spent Rs ${data.totalAmount.toLocaleString()} · Per kg Rs ${data.overallPerKgCost.toFixed(2)}`
+    : undefined;
+
   return (
     <main className="min-h-screen bg-paper">
       <AdminHeader />
@@ -96,6 +146,16 @@ export default function CylinderReportPage() {
             <label className="block text-sm font-medium text-ink/80 mb-1">To</label>
             <input type="date" value={to} onChange={(e) => setTo(e.target.value)} className="input" />
           </div>
+        </div>
+
+        <div className="flex justify-end mb-6">
+          <ReportActions
+            title="Cylinder Report"
+            subtitle={`${from} to ${to}`}
+            summary={cylinderSummary}
+            tables={exportTables}
+            disabled={!data || loading}
+          />
         </div>
 
         {loading ? (

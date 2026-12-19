@@ -2,7 +2,9 @@
 
 import { useEffect, useState, Fragment } from "react";
 import AdminHeader from "@/components/AdminHeader";
+import ReportActions from "@/components/ReportActions";
 import { safeJson } from "@/lib/api-client";
+import type { ReportTable } from "@/lib/reportExport";
 
 interface Row {
   code: string;
@@ -66,6 +68,30 @@ export default function YearWiseComparisonPage() {
     load();
   }, [fromYear, toYear]);
 
+  function ycTable(title: string, rows: Row[], totals: number[], years: number[]): ReportTable {
+    const out: ReportTable["rows"] = [];
+    const push = (code: string, desc: string, year: number, curr: number, prev: number) => {
+      const c = compare(curr, prev);
+      out.push([code, desc, year, curr, c.diff, c.comparison, c.percentage]);
+    };
+    for (const r of rows) {
+      years.forEach((y, i) => push(r.code, r.description, y, r.years[i + 1], r.years[i]));
+    }
+    years.forEach((y, i) => push("", "Total", y, totals[i + 1], totals[i]));
+    return {
+      name: title,
+      columns: ["Code", "Account", "Year", "Amount", "Diff", "Cmp", "%"],
+      rows: out,
+    };
+  }
+
+  const exportTables: ReportTable[] = data
+    ? [
+        ycTable("Income", data.incomeRows, data.totalIncomeByYear, data.years.slice(1)),
+        ycTable("Expenses", data.expenseRows, data.totalExpenseByYear, data.years.slice(1)),
+      ]
+    : [];
+
   return (
     <main className="min-h-screen bg-paper">
       <AdminHeader />
@@ -93,6 +119,15 @@ export default function YearWiseComparisonPage() {
               className="input"
             />
           </div>
+        </div>
+
+        <div className="flex justify-end mb-6">
+          <ReportActions
+            title="Year Wise Comparison"
+            subtitle={`${fromYear} – ${toYear} · each year vs previous`}
+            tables={exportTables}
+            disabled={!data || loading}
+          />
         </div>
 
         {loading ? (

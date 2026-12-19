@@ -2,7 +2,9 @@
 
 import { useEffect, useMemo, useState, Fragment } from "react";
 import AdminHeader from "@/components/AdminHeader";
+import ReportActions from "@/components/ReportActions";
 import { safeJson } from "@/lib/api-client";
+import type { ReportTable } from "@/lib/reportExport";
 
 interface Charge {
   label: string;
@@ -106,6 +108,47 @@ export default function ElectricityReportPage() {
 
   const hasFilter = Boolean(fromDate || toDate);
 
+  const exportTables: ReportTable[] =
+    filteredBills.length === 0
+      ? []
+      : [
+          {
+            name: "Bills",
+            columns: [
+              "Period",
+              "With motor (units)",
+              "Without motor (units)",
+              "Total units",
+              "Bill amount (Rs)",
+            ],
+            rows: [
+              ...filteredBills.map((b) => [
+                labelForBill(b),
+                b.withMotorUnits,
+                b.withoutMotorUnits,
+                b.totalUnits,
+                b.totalCharges,
+              ]),
+              ["Totals", totalWithMotor, totalWithoutMotor, totalUnitsOverall, totalSpent],
+            ],
+          },
+          {
+            name: "Charge breakdown",
+            columns: ["Period", "Charge", "Amount (Rs)"],
+            rows: filteredBills.flatMap((b) => [
+              ...b.charges.map(
+                (c) => [labelForBill(b), c.label, c.amount] as (string | number)[]
+              ),
+              [labelForBill(b), "Total", b.totalCharges] as (string | number)[],
+            ]),
+          },
+        ];
+
+  const electricitySubtitle =
+    fromDate || toDate ? `${fromDate || "start"} to ${toDate || "end"}` : "All dates";
+
+  const electricitySummary = `Total units ${totalUnitsOverall.toLocaleString()} · Total spent Rs ${totalSpent.toLocaleString()} · Rs ${overallPerUnit.toFixed(2)} per unit`;
+
   return (
     <main className="min-h-screen bg-paper">
       <AdminHeader />
@@ -148,6 +191,16 @@ export default function ElectricityReportPage() {
               Clear filter
             </button>
           )}
+        </div>
+
+        <div className="flex justify-end mb-6">
+          <ReportActions
+            title="Electricity Bill Report"
+            subtitle={electricitySubtitle}
+            summary={electricitySummary}
+            tables={exportTables}
+            disabled={loading || filteredBills.length === 0}
+          />
         </div>
 
         {loading ? (
