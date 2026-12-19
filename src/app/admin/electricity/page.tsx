@@ -89,7 +89,7 @@ export default function ElectricityPage() {
   );
 }
 
-/* ---------------- Meter Reading tab (unchanged) ---------------- */
+/* ---------------- Meter Reading tab ---------------- */
 
 interface Reading {
   _id: string;
@@ -195,6 +195,8 @@ function MeterReadingSection() {
 
   return (
     <div>
+      <ReadingSearch filters={filters} onChange={setFilters} />
+
       <form
         onSubmit={handleSubmit}
         className="bg-white rounded-2xl border border-ink/10 p-6 mb-8 grid sm:grid-cols-2 gap-4"
@@ -248,8 +250,6 @@ function MeterReadingSection() {
           )}
         </div>
       </form>
-
-      <ReadingSearch filters={filters} onChange={setFilters} />
 
       {loading ? (
         <p className="text-ink/50 text-sm">Loading…</p>
