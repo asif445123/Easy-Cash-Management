@@ -2,6 +2,8 @@
 
 import { useEffect, useState } from "react";
 import AdminHeader from "@/components/AdminHeader";
+import ReportActions from "@/components/ReportActions";
+import type { ReportTable } from "@/lib/reportExport";
 
 interface AccountType {
   _id: string;
@@ -57,6 +59,31 @@ export default function TrialBalance2ColPage() {
     }
   }
 
+  function trialTable(rows: Row[], name: string): ReportTable {
+    const totalDebit = rows.reduce((s, r) => s + r.debit, 0);
+    const totalCredit = rows.reduce((s, r) => s + r.credit, 0);
+    return {
+      name,
+      columns: ["Code", "Description", "Debit", "Credit"],
+      rows: [
+        ...rows.map((r) => [r.account.code, r.account.description, r.debit, r.credit]),
+        ["", "Total", totalDebit, totalCredit],
+      ],
+    };
+  }
+
+  const exportTables: ReportTable[] = [];
+  if (loaded) exportTables.push(trialTable(current, `As of ${asOf}`));
+  if (comparison) exportTables.push(trialTable(comparison, `As of ${compareAsOf}`));
+
+  const trialSubtitle = [
+    `As of ${asOf}`,
+    type ? `Type: ${type}` : "",
+    compare && compareAsOf ? `Compared with ${compareAsOf}` : "",
+  ]
+    .filter(Boolean)
+    .join(" · ");
+
   return (
     <main className="min-h-screen bg-paper">
       <AdminHeader />
@@ -89,13 +116,19 @@ export default function TrialBalance2ColPage() {
             </Field>
           )}
 
-          <div className="flex gap-3">
+          <div className="flex flex-wrap items-center gap-3">
             <button type="submit" className="px-5 py-2.5 rounded-lg bg-primary text-white font-semibold hover:bg-primary-dark transition-colors">
               Preview
             </button>
             <button type="button" onClick={() => window.print()} className="px-5 py-2.5 rounded-lg border border-ink/15 text-ink font-semibold hover:bg-ink/5 transition-colors">
               Print
             </button>
+            <ReportActions
+              title="Trial Balance (2 Column)"
+              subtitle={trialSubtitle}
+              tables={exportTables}
+              disabled={!loaded || loading}
+            />
           </div>
         </form>
 

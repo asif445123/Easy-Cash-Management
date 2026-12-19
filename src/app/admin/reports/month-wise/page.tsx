@@ -2,7 +2,9 @@
 
 import { useEffect, useState } from "react";
 import AdminHeader from "@/components/AdminHeader";
+import ReportActions from "@/components/ReportActions";
 import { safeJson } from "@/lib/api-client";
+import type { ReportTable } from "@/lib/reportExport";
 
 const MONTH_NAMES = [
   "Jan",
@@ -66,6 +68,32 @@ export default function MonthWiseReportPage() {
     load();
   }, [year]);
 
+  function matrixTable(title: string, rows: Row[], totals: number[]): ReportTable {
+    return {
+      name: title,
+      columns: ["Code", "Account", ...MONTH_NAMES],
+      rows: [
+        ...rows.map((r) => [r.code, r.description, ...r.months]),
+        ["", "Total", ...totals],
+      ],
+    };
+  }
+
+  const exportTables: ReportTable[] = data
+    ? [
+        matrixTable("Income", data.incomeRows, data.totalIncomeByMonth),
+        matrixTable("Expenses", data.expenseRows, data.totalExpenseByMonth),
+        {
+          name: "Average per month",
+          columns: ["Metric", ...MONTH_NAMES],
+          rows: [
+            ["Avg income", ...data.totalIncomeByMonth],
+            ["Avg expense", ...data.totalExpenseByMonth],
+          ],
+        },
+      ]
+    : [];
+
   return (
     <main className="min-h-screen bg-paper">
       <AdminHeader />
@@ -83,6 +111,15 @@ export default function MonthWiseReportPage() {
             value={year}
             onChange={(e) => setYear(Number(e.target.value) || new Date().getFullYear())}
             className="input"
+          />
+        </div>
+
+        <div className="flex justify-end mb-6">
+          <ReportActions
+            title="Month Wise Report"
+            subtitle={`Year ${year}`}
+            tables={exportTables}
+            disabled={!data || loading}
           />
         </div>
 

@@ -2,6 +2,8 @@
 
 import { useEffect, useState } from "react";
 import AdminHeader from "@/components/AdminHeader";
+import ReportActions from "@/components/ReportActions";
+import type { ReportTable } from "@/lib/reportExport";
 
 interface AccountType {
   _id: string;
@@ -47,6 +49,14 @@ export default function AccountsListReportPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  const exportTables: ReportTable[] = [
+    {
+      name: "Accounts List",
+      columns: ["Code", "Description", "Type", "Opening Debit", "Opening Credit"],
+      rows: accounts.map((a) => [a.code, a.description, a.type, a.openingDebit, a.openingCredit]),
+    },
+  ];
+
   return (
     <main className="min-h-screen bg-paper">
       <AdminHeader />
@@ -76,6 +86,13 @@ export default function AccountsListReportPage() {
           >
             Print
           </button>
+          <ReportActions
+            className="ml-auto"
+            title="Accounts List"
+            subtitle={`Type: ${type || "All types"}`}
+            tables={exportTables}
+            disabled={loading}
+          />
         </form>
 
         <div className="bg-white rounded-2xl border border-ink/10 overflow-x-auto">

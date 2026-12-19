@@ -2,7 +2,9 @@
 
 import { useEffect, useState, Fragment } from "react";
 import AdminHeader from "@/components/AdminHeader";
+import ReportActions from "@/components/ReportActions";
 import { safeJson } from "@/lib/api-client";
+import type { ReportTable } from "@/lib/reportExport";
 
 interface FuelPurchaseRow {
   id: string;
@@ -135,6 +137,78 @@ export default function MotorcycleReportPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [from, to]);
 
+  const exportTables: ReportTable[] = data
+    ? [
+        {
+          name: "Summary",
+          columns: ["Metric", "Value"],
+          rows: [
+            ["Total KM", data.totalKm],
+            ["Total liters", data.totalLiters],
+            ["Total spent (Rs)", data.totalAmount],
+            ["Total days", data.totalDays],
+            ["Average (km / liter)", data.totalAverage],
+            ["Per day cost (Rs)", data.overallPerDayCost],
+            ["Per km cost (Rs)", data.overallPerKmCost],
+          ],
+        },
+        {
+          name: "Fuel purchases",
+          columns: [
+            "Sr",
+            "Date",
+            "Amount (Rs)",
+            "Quantity (L)",
+            "Days since last fill-up",
+            "Period (days)",
+            "KM in period",
+            "Per day cost (Rs)",
+            "Per km cost (Rs)",
+            "Average (km/L)",
+          ],
+          rows: data.fuelPurchases.map((p) => [
+            p.sr,
+            new Date(p.date).toLocaleDateString(),
+            p.amount,
+            p.quantity,
+            p.daysSincePrevious ?? null,
+            p.detail.days,
+            p.detail.km,
+            p.detail.perDayCost,
+            p.detail.perKmCost,
+            p.detail.average,
+          ]),
+        },
+        {
+          name: "Mobile & tuning limits",
+          columns: [
+            "Category",
+            "Last reading",
+            "Current reading",
+            "Limit",
+            "Running",
+            "Remaining",
+            "Used %",
+            "Due %",
+          ],
+          rows: [data.mobile, data.tuning].map((c, i) => [
+            i === 0 ? "Mobile change" : "Tuning",
+            c.lastReading,
+            c.currentReading,
+            c.limit,
+            c.running,
+            c.remaining,
+            Math.round(c.percentUsed * 10) / 10,
+            Math.round(c.percentDue * 10) / 10,
+          ]),
+        },
+      ]
+    : [];
+
+  const motorcycleSummary = data
+    ? `Total KM ${data.totalKm.toLocaleString()} · Total spent Rs ${data.totalAmount.toLocaleString()} · Average ${data.totalAverage.toFixed(2)} km/L`
+    : undefined;
+
   return (
     <main className="min-h-screen bg-paper">
       <AdminHeader />
@@ -154,6 +228,16 @@ export default function MotorcycleReportPage() {
             <label className="block text-sm font-medium text-ink/80 mb-1">To</label>
             <input type="date" value={to} onChange={(e) => setTo(e.target.value)} className="input" />
           </div>
+        </div>
+
+        <div className="flex justify-end mb-6">
+          <ReportActions
+            title="Motorcycle Report"
+            subtitle={`${from} to ${to}`}
+            summary={motorcycleSummary}
+            tables={exportTables}
+            disabled={!data || loading}
+          />
         </div>
 
         {loading ? (

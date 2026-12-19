@@ -2,6 +2,8 @@
 
 import { useState } from "react";
 import AdminHeader from "@/components/AdminHeader";
+import ReportActions from "@/components/ReportActions";
+import type { ReportTable } from "@/lib/reportExport";
 
 interface Account {
   _id: string;
@@ -43,6 +45,25 @@ export default function ReceivablePayableReportPage() {
   const totalReceivable = receivable.reduce((s, r) => s + r.balance, 0);
   const totalPayable = payable.reduce((s, r) => s + r.balance, 0);
 
+  function listTable(title: string, rows: Row[], total: number): ReportTable {
+    return {
+      name: title,
+      columns: ["Code", "Description", "Balance"],
+      rows: [
+        ...rows.map((r) => [r.account.code, r.account.description, r.balance]),
+        ["", "Total", total],
+      ],
+    };
+  }
+
+  const exportTables: ReportTable[] = [];
+  if (mode !== "payable") exportTables.push(listTable("Receivable", receivable, totalReceivable));
+  if (mode !== "receivable") exportTables.push(listTable("Payable", payable, totalPayable));
+
+  const rpSubtitle = `As of ${asOf} · ${
+    mode === "all" ? "Receivable & Payable" : mode === "receivable" ? "Receivable" : "Payable"
+  }`;
+
   return (
     <main className="min-h-screen bg-paper">
       <AdminHeader />
@@ -64,13 +85,19 @@ export default function ReceivablePayableReportPage() {
             ))}
           </div>
 
-          <div className="flex gap-3">
+          <div className="flex flex-wrap items-center gap-3">
             <button type="submit" className="px-5 py-2.5 rounded-lg bg-primary text-white font-semibold hover:bg-primary-dark transition-colors">
               Preview
             </button>
             <button type="button" onClick={() => window.print()} className="px-5 py-2.5 rounded-lg border border-ink/15 text-ink font-semibold hover:bg-ink/5 transition-colors">
               Print
             </button>
+            <ReportActions
+              title="Accounts Receivable / Payable"
+              subtitle={rpSubtitle}
+              tables={exportTables}
+              disabled={!loaded || loading}
+            />
           </div>
         </form>
 

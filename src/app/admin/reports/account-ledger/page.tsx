@@ -2,6 +2,8 @@
 
 import { useEffect, useState } from "react";
 import AdminHeader from "@/components/AdminHeader";
+import ReportActions from "@/components/ReportActions";
+import type { ReportTable } from "@/lib/reportExport";
 
 interface AccountType {
   _id: string;
@@ -84,6 +86,35 @@ export default function AccountLedgerReportPage() {
     }
   }
 
+  const exportTables: ReportTable[] = ledgers.map((l) => {
+    const rows: ReportTable["rows"] = [
+      [l.account.code, l.account.description, "", "Opening balance", "", "", l.opening],
+      ...l.rows.map((r) => [
+        l.account.code,
+        l.account.description,
+        r.label,
+        [r.voucherRef, r.narration].filter(Boolean).join(" — "),
+        r.debit,
+        r.credit,
+        r.balance,
+      ]),
+      [l.account.code, l.account.description, "", "Closing balance", "", "", l.closing],
+    ];
+    return {
+      name: `${l.account.code} ${l.account.description}`.slice(0, 31),
+      columns: ["Code", "Account", "Date", "Ref / Narration", "Debit", "Credit", "Balance"],
+      rows,
+    };
+  });
+
+  const ledgerSubtitle = [
+    `${from} to ${to}`,
+    type ? `Type: ${type}` : "",
+    accountCode ? `Account: ${accountCode}` : "",
+  ]
+    .filter(Boolean)
+    .join(" · ");
+
   return (
     <main className="min-h-screen bg-paper">
       <AdminHeader />
@@ -133,13 +164,19 @@ export default function AccountLedgerReportPage() {
             </Field>
           </div>
 
-          <div className="flex gap-3">
+          <div className="flex flex-wrap items-center gap-3">
             <button type="submit" className="px-5 py-2.5 rounded-lg bg-primary text-white font-semibold hover:bg-primary-dark transition-colors">
               Preview
             </button>
             <button type="button" onClick={() => window.print()} className="px-5 py-2.5 rounded-lg border border-ink/15 text-ink font-semibold hover:bg-ink/5 transition-colors">
               Print
             </button>
+            <ReportActions
+              title="Account Ledger"
+              subtitle={ledgerSubtitle}
+              tables={exportTables}
+              disabled={loading || ledgers.length === 0}
+            />
           </div>
         </form>
 

@@ -2,6 +2,8 @@
 
 import { useEffect, useState } from "react";
 import AdminHeader from "@/components/AdminHeader";
+import ReportActions from "@/components/ReportActions";
+import type { ReportTable } from "@/lib/reportExport";
 
 interface AccountType {
   _id: string;
@@ -78,6 +80,53 @@ export default function TrialBalance6ColPage() {
     }
   }
 
+  function trial6Table(period: Period, name: string): ReportTable {
+    const t = period.totals;
+    return {
+      name,
+      columns: [
+        "Code",
+        "Description",
+        "Opening Debit",
+        "Opening Credit",
+        "Transaction Debit",
+        "Transaction Credit",
+        "Closing Debit",
+        "Closing Credit",
+      ],
+      rows: [
+        ...period.rows.map((r) => [
+          r.account.code,
+          r.account.description,
+          r.openingDebit,
+          r.openingCredit,
+          r.txnDebit,
+          r.txnCredit,
+          r.closingDebit,
+          r.closingCredit,
+        ]),
+        [
+          "",
+          "Total",
+          t.openingDebit,
+          t.openingCredit,
+          t.txnDebit,
+          t.txnCredit,
+          t.closingDebit,
+          t.closingCredit,
+        ],
+      ],
+    };
+  }
+
+  const exportTables: ReportTable[] = [];
+  if (current) exportTables.push(trial6Table(current, `${from} to ${to}`));
+  if (comparison) exportTables.push(trial6Table(comparison, `${compareFrom} to ${compareTo}`));
+
+  const trial6Subtitle = [`${from} to ${to}`, type ? `Type: ${type}` : ""]
+    .filter(Boolean)
+    .join(" · ");
+
   return (
     <main className="min-h-screen bg-paper">
       <AdminHeader />
@@ -120,13 +169,19 @@ export default function TrialBalance6ColPage() {
             </div>
           )}
 
-          <div className="flex gap-3">
+          <div className="flex flex-wrap items-center gap-3">
             <button type="submit" className="px-5 py-2.5 rounded-lg bg-primary text-white font-semibold hover:bg-primary-dark transition-colors">
               Preview
             </button>
             <button type="button" onClick={() => window.print()} className="px-5 py-2.5 rounded-lg border border-ink/15 text-ink font-semibold hover:bg-ink/5 transition-colors">
               Print
             </button>
+            <ReportActions
+              title="Trial Balance (6 Column)"
+              subtitle={trial6Subtitle}
+              tables={exportTables}
+              disabled={!current || loading}
+            />
           </div>
         </form>
 
