@@ -2,7 +2,9 @@
 
 import { useEffect, useState } from "react";
 import AdminHeader from "@/components/AdminHeader";
+import ReportActions from "@/components/ReportActions";
 import { safeJson } from "@/lib/api-client";
+import type { ReportTable } from "@/lib/reportExport";
 
 interface Row {
   code: string;
@@ -49,6 +51,24 @@ export default function YearWiseReportPage() {
     load();
   }, [fromYear, toYear]);
 
+  function yearMatrix(title: string, years: number[], rows: Row[], totals: number[]): ReportTable {
+    return {
+      name: title,
+      columns: ["Code", "Account", ...years.map(String)],
+      rows: [
+        ...rows.map((r) => [r.code, r.description, ...r.years]),
+        ["", "Total", ...totals],
+      ],
+    };
+  }
+
+  const exportTables: ReportTable[] = data
+    ? [
+        yearMatrix("Income", data.years, data.incomeRows, data.totalIncomeByYear),
+        yearMatrix("Expenses", data.years, data.expenseRows, data.totalExpenseByYear),
+      ]
+    : [];
+
   return (
     <main className="min-h-screen bg-paper">
       <AdminHeader />
@@ -78,6 +98,15 @@ export default function YearWiseReportPage() {
               className="input"
             />
           </div>
+        </div>
+
+        <div className="flex justify-end mb-6">
+          <ReportActions
+            title="Year Wise Report"
+            subtitle={`${fromYear} – ${toYear}`}
+            tables={exportTables}
+            disabled={!data || loading}
+          />
         </div>
 
         {loading ? (

@@ -2,6 +2,8 @@
 
 import { useState } from "react";
 import AdminHeader from "@/components/AdminHeader";
+import ReportActions from "@/components/ReportActions";
+import type { ReportTable } from "@/lib/reportExport";
 
 interface Row {
   label: string;
@@ -53,6 +55,30 @@ export default function JournalVoucherReportPage() {
     }
   }
 
+  function periodToTable(period: Period, name: string): ReportTable {
+    const dateMode = groupBy === "date";
+    const columns = dateMode
+      ? ["Date", "Serial", "Debit", "Credit"]
+      : ["Month", "Debit", "Credit"];
+    const rows: ReportTable["rows"] = period.rows.map((r) =>
+      dateMode
+        ? [r.label, r.serial != null ? `JV ${r.serial}` : "", r.debit, r.credit]
+        : [r.label, r.debit, r.credit]
+    );
+    rows.push(
+      dateMode
+        ? ["Total", "", period.totalDebit, period.totalCredit]
+        : ["Total", period.totalDebit, period.totalCredit]
+    );
+    return { name, columns, rows };
+  }
+
+  const exportTables: ReportTable[] = [];
+  if (current) exportTables.push(periodToTable(current, `${from} to ${to}`));
+  if (comparison) exportTables.push(periodToTable(comparison, `${compareFrom} to ${compareTo}`));
+
+  const journalSubtitle = `${from} to ${to}${groupBy === "month" ? " · Grouped by month" : ""}`;
+
   return (
     <main className="min-h-screen bg-paper">
       <AdminHeader />
@@ -89,13 +115,19 @@ export default function JournalVoucherReportPage() {
             </div>
           )}
 
-          <div className="flex gap-3">
+          <div className="flex flex-wrap items-center gap-3">
             <button type="submit" className="px-5 py-2.5 rounded-lg bg-primary text-white font-semibold hover:bg-primary-dark transition-colors">
               Preview
             </button>
             <button type="button" onClick={() => window.print()} className="px-5 py-2.5 rounded-lg border border-ink/15 text-ink font-semibold hover:bg-ink/5 transition-colors">
               Print
             </button>
+            <ReportActions
+              title="Journal Voucher Report"
+              subtitle={journalSubtitle}
+              tables={exportTables}
+              disabled={!current || loading}
+            />
           </div>
         </form>
 

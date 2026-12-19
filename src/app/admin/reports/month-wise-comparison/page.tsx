@@ -2,7 +2,9 @@
 
 import { useEffect, useState } from "react";
 import AdminHeader from "@/components/AdminHeader";
+import ReportActions from "@/components/ReportActions";
 import { safeJson } from "@/lib/api-client";
+import type { ReportTable } from "@/lib/reportExport";
 
 const MONTH_NAMES = [
   "Jan",
@@ -89,6 +91,38 @@ export default function MonthWiseComparisonPage() {
   const totalIncome = current && prior ? [prior.totalIncomeByMonth[11], ...current.totalIncomeByMonth] : [];
   const totalExpense = current && prior ? [prior.totalExpenseByMonth[11], ...current.totalExpenseByMonth] : [];
 
+  function comparisonTables(rows: Row[], totals: number[], title: string): ReportTable[] {
+    const columns = ["Code", "Account", ...MONTH_NAMES];
+    const valueRows: ReportTable["rows"] = rows.map((r) => [
+      r.code,
+      r.description,
+      ...r.months.slice(1),
+    ]);
+    valueRows.push(["", "Total", ...totals.slice(1)]);
+    const changeRows: ReportTable["rows"] = rows.map((r) => [
+      r.code,
+      r.description,
+      ...r.months.slice(1).map((v, i) => pctChange(v, r.months[i])?.text ?? ""),
+    ]);
+    changeRows.push([
+      "",
+      "Total",
+      ...totals.slice(1).map((v, i) => pctChange(v, totals[i])?.text ?? ""),
+    ]);
+    return [
+      { name: `${title} values`, columns, rows: valueRows },
+      { name: `${title} % change`, columns, rows: changeRows },
+    ];
+  }
+
+  const exportTables: ReportTable[] =
+    current && prior
+      ? [
+          ...comparisonTables(incomeRows, totalIncome, "Income"),
+          ...comparisonTables(expenseRows, totalExpense, "Expenses"),
+        ]
+      : [];
+
   return (
     <main className="min-h-screen bg-paper">
       <AdminHeader />
@@ -107,6 +141,15 @@ export default function MonthWiseComparisonPage() {
             value={year}
             onChange={(e) => setYear(Number(e.target.value) || new Date().getFullYear())}
             className="input"
+          />
+        </div>
+
+        <div className="flex justify-end mb-6">
+          <ReportActions
+            title="Month Wise Comparison"
+            subtitle={`Year ${year} vs ${year - 1}`}
+            tables={exportTables}
+            disabled={!current || !prior || loading}
           />
         </div>
 
